@@ -4,8 +4,8 @@ import { access, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { generateText, Output } from 'ai';
 import { z } from 'zod';
+import { model } from './model.js';
 
-const model = process.env.AI_GATEWAY_MODEL ?? 'google/gemini-3.8-flash';
 const INVOICES_DIR = join(process.cwd(), 'data', 'invoices');
 const BILLS_DIR = join(process.cwd(), 'data', 'bills');
 const SUPPLIERS_PATH = join(process.cwd(), 'data', 'suppliers.json');
@@ -21,7 +21,10 @@ const invoiceSchema = z.object({
     invoiceNumber: z.string(),
     invoiceDate: z.string(),
     dueDate: z.string(),
-    currency: z.string().describe('3-letter ISO currency code, e.g. GBP or USD'),
+    currency: z
+        .string()
+        .regex(/^[A-Z]{3}$/)
+        .describe('3-letter ISO currency code, e.g. GBP or USD'),
     subtotal: z.number(),
     vat: z.number(),
     total: z.number(),

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tool } from 'ai';
@@ -15,6 +16,46 @@ export interface Email {
     receivedAt: string;
     unread: boolean;
     body: string;
+}
+
+export const ESCALATION_ADDRESS = 'billing-escalations@company.example.com';
+
+export async function findInboxEmail(id: string): Promise<Email | null> {
+    if (!/^\w+$/.test(id)) return null;
+    try {
+        return JSON.parse(
+            await readFile(join(INBOX_DIR, `${id}.json`), 'utf-8'),
+        ) as Email;
+    } catch {
+        return null;
+    }
+}
+
+// Marks an email as handled so later runs don't answer it again.
+async function markRead(email: Email): Promise<void> {
+    const path = join(INBOX_DIR, `${email.id}.json`);
+    const tmp = `${path}.${randomUUID()}.tmp`;
+    await writeFile(
+        tmp,
+        JSON.stringify({ ...email, unread: false }, null, 2) + '\n',
+        'utf-8',
+    );
+    await rename(tmp, path);
+}
+
+async function saveSent(
+    kind: 'reply' | 'escalation',
+    message: { replyToId: string; to: string; subject: string; body: string },
+): Promise<string> {
+    await mkdir(SENT_DIR, { recursive: true });
+    const filename = `${kind}-${message.replyToId}-${Date.now()}.json`;
+    await writeFile(
+        join(SENT_DIR, filename),
+        JSON.stringify({ ...message, sentAt: new Date().toISOString() }, null, 2) +
+            '\n',
+        'utf-8',
+    );
+    return `data/sent/${filename}`;
 }
 
 export const listEmails = tool({
@@ -80,33 +121,48 @@ export const readPolicy = tool({
 
 export const sendReply = tool({
     description:
-        'Send an email reply (saved locally to data/sent/ for this demo).',
+        'Reply to the sender of an email (saved locally to data/sent/ for this demo). The recipient is always the original sender.',
     inputSchema: z.object({
         replyToId: z.string().describe('The ID of the email being replied to'),
-        to: z.string().describe('Recipient email address'),
         subject: z.string().describe('Reply subject line'),
         body: z.string().describe('Full reply message body'),
     }),
-    execute: async ({ replyToId, to, subject, body }) => {
-        if (!/^\w+$/.test(replyToId)) {
-            return { error: `Invalid email ID "${replyToId}".` };
-        }
+    execute: async ({ replyToId, subject, body }) => {
+        const email = await findInboxEmail(replyToId);
+        if (!email) return { error: `Email "${replyToId}" not found.` };
 
-        await mkdir(SENT_DIR, { recursive: true });
-        const filename = `reply-${replyToId}-${Date.now()}.json`;
-        const payload = {
+        const file = await saveSent('reply', {
             replyToId,
-            to,
+            to: email.from,
             subject,
             body,
-            sentAt: new Date().toISOString(),
-        };
-        await writeFile(
-            join(SENT_DIR, filename),
-            JSON.stringify(payload, null, 2) + '\n',
-            'utf-8',
-        );
-        return { status: 'sent', file: `data/sent/${filename}` };
+        });
+        await markRead(email);
+        return { status: 'sent', to: email.from, file };
+    },
+});
+
+export const escalate = tool({
+    description:
+        'Escalate an email to a human manager (saved locally to data/sent/ for this demo). This does not reply to the customer.',
+    inputSchema: z.object({
+        emailId: z.string().describe('The ID of the email to escalate'),
+        summary: z
+            .string()
+            .describe('What the customer wants and why it needs a human'),
+    }),
+    execute: async ({ emailId, summary }) => {
+        const email = await findInboxEmail(emailId);
+        if (!email) return { error: `Email "${emailId}" not found.` };
+
+        const file = await saveSent('escalation', {
+            replyToId: emailId,
+            to: ESCALATION_ADDRESS,
+            subject: `Escalation: ${email.subject}`,
+            body: `From: ${email.from}\n\n${summary}\n\n--- Original email ---\n${email.body}`,
+        });
+        await markRead(email);
+        return { status: 'escalated', file };
     },
 });
 
