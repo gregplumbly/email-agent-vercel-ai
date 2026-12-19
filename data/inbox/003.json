@@ -1,0 +1,8 @@
+{
+  "id": "003",
+  "from": "deals@cloudpromo.example.com",
+  "subject": "50% OFF Webinars This Week Only!",
+  "receivedAt": "2026-12-14T16:00:00Z",
+  "unread": true,
+  "body": "Don't miss our winter webinar bundle! Click here to claim 50% off before midnight. Unsubscribe anytime."
+}

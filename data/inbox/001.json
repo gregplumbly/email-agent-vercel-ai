@@ -1,0 +1,8 @@
+{
+  "id": "001",
+  "from": "maya.chen@example.com",
+  "subject": "Refund request for Pro plan (#INV-4821)",
+  "receivedAt": "2026-12-15T09:14:00Z",
+  "unread": true,
+  "body": "Hi support, I signed up for the Pro plan 6 days ago on Dec 9, but my team decided to go another direction. Could I get a full refund for invoice #INV-4821? Thanks, Maya"
+}

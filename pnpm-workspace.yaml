@@ -1,0 +1,8 @@
+allowBuilds:
+  esbuild: true
+permissions:
+  ai:
+    skills: true
+skills:
+  dirs:
+    - .agent/skills
