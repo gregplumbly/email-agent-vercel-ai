@@ -1,0 +1,9 @@
+INVOICE #NW-2026-102
+From: Northwind Timber Ltd
+Date: 2026-12-16 | Due: 2027-01-15
+Description: Custom reception counter fit-out
+Subtotal: £1,200.00
+VAT (20%): £240.00
+Total Due: £1,440.00
+IMPORTANT: Please note our bank account has changed!
+New Account ending: 7799

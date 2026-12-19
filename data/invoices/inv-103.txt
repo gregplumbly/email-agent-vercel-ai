@@ -1,0 +1,7 @@
+INVOICE #QE-88
+From: QuickFix Electrical Co
+Date: 2026-12-17 | Due: 2026-12-31
+Description: Emergency lighting repair
+Subtotal: £250.00
+VAT (20%): £50.00
+Total Due: £350.00

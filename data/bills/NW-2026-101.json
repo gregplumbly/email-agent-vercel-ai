@@ -1,0 +1,16 @@
+{
+  "status": "DRAFT",
+  "accountCode": "5001-MATERIALS",
+  "flags": [],
+  "supplierName": "Northwind Timber Ltd",
+  "invoiceNumber": "NW-2026-101",
+  "invoiceDate": "2026-12-10",
+  "dueDate": "2027-01-09",
+  "currency": "GBP",
+  "subtotal": 400,
+  "vat": 80,
+  "total": 480,
+  "bankAccountLast4": "4821",
+  "summary": "Oak shelving planks (20 units)",
+  "approvedAt": "2026-12-19T13:34:47.668Z"
+}

@@ -1,0 +1,12 @@
+[
+  {
+    "name": "Northwind Timber Ltd",
+    "accountCode": "5001-MATERIALS",
+    "bankAccountLast4": "4821"
+  },
+  {
+    "name": "CloudStack Hosting",
+    "accountCode": "6200-SOFTWARE",
+    "bankAccountLast4": "9034"
+  }
+]

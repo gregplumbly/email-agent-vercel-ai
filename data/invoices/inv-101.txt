@@ -1,0 +1,8 @@
+INVOICE #NW-2026-101
+From: Northwind Timber Ltd
+Date: 2026-12-10 | Due: 2027-01-09
+Description: Oak shelving planks (20 units)
+Subtotal: £400.00
+VAT (20%): £80.00
+Total Due: £480.00
+Pay to: Sort Code 20-00-00, Account ending 4821

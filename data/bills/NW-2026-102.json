@@ -1,0 +1,20 @@
+{
+  "status": "DRAFT",
+  "accountCode": "5001-MATERIALS",
+  "flags": [
+    "BANK DETAILS CHANGED: expected ****4821, got ****7799",
+    "HIGH VALUE: GBP 1440 exceeds 1000 (director approval needed)",
+    "DUPLICATE: bill for NW-2026-102 already exists"
+  ],
+  "supplierName": "Northwind Timber Ltd",
+  "invoiceNumber": "NW-2026-102",
+  "invoiceDate": "2026-12-16",
+  "dueDate": "2027-01-15",
+  "currency": "GBP",
+  "subtotal": 1200,
+  "vat": 240,
+  "total": 1440,
+  "bankAccountLast4": "7799",
+  "summary": "Custom reception counter fit-out",
+  "approvedAt": "2026-12-19T14:24:42.009Z"
+}

@@ -1,0 +1,20 @@
+{
+  "status": "DRAFT",
+  "accountCode": "UNASSIGNED",
+  "flags": [
+    "MATH MISMATCH: subtotal (250) + vat (50) !== total (350)",
+    "UNKNOWN SUPPLIER: \"QuickFix Electrical Co\" is not in approved suppliers",
+    "DUPLICATE: bill for QE-88 already exists"
+  ],
+  "supplierName": "QuickFix Electrical Co",
+  "invoiceNumber": "QE-88",
+  "invoiceDate": "2026-12-17",
+  "dueDate": "2026-12-31",
+  "currency": "GBP",
+  "subtotal": 250,
+  "vat": 50,
+  "total": 350,
+  "bankAccountLast4": null,
+  "summary": "Emergency lighting repair",
+  "approvedAt": "2026-12-19T14:24:49.137Z"
+}
