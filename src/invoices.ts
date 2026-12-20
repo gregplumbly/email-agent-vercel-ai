@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { generateText, Output } from 'ai';
 import { z } from 'zod';
 import { model } from './model.js';
+import { initTelemetry, shutdownTelemetry } from './telemetry.js';
 
 const INVOICES_DIR = join(process.cwd(), 'data', 'invoices');
 const BILLS_DIR = join(process.cwd(), 'data', 'bills');
@@ -30,7 +31,6 @@ const invoiceSchema = z.object({
     total: z.number(),
     bankAccountLast4: z
         .string()
-        .regex(/^\d{4}$/)
         .nullable()
         .describe('Last 4 digits of bank account number if shown, else null'),
     summary: z.string().describe('Short one-line description of what was billed'),
@@ -98,6 +98,8 @@ const files = (await readdir(INVOICES_DIR))
     .filter((f) => f.endsWith('.txt'))
     .sort();
 
+await initTelemetry();
+
 const rl = createInterface({ input, output });
 
 try {
@@ -105,11 +107,22 @@ try {
         const rawInvoice = await readFile(join(INVOICES_DIR, file), 'utf-8');
         console.log(`\n========== ${file} ==========`);
 
-        const { output: inv, usage } = await generateText({
+        const { output: rawInv, usage } = await generateText({
             model,
             output: Output.object({ schema: invoiceSchema }),
             prompt: `Extract the invoice fields from this document:\n\n${rawInvoice}`,
+            telemetry: { functionId: `invoice-extract:${file}` },
         });
+
+        // Some local structured-output grammars emit a placeholder string (e.g. "unknown")
+        // instead of null; normalize anything other than 4 digits to null.
+        const inv: ExtractedInvoice = {
+            ...rawInv,
+            bankAccountLast4:
+                rawInv.bankAccountLast4 && /^\d{4}$/.test(rawInv.bankAccountLast4)
+                    ? rawInv.bankAccountLast4
+                    : null,
+        };
 
         const { flags, accountCode } = await runChecks(inv, suppliers);
 
@@ -154,4 +167,5 @@ try {
     }
 } finally {
     rl.close();
+    await shutdownTelemetry();
 }

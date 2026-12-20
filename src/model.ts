@@ -1,7 +1,7 @@
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import type { LanguageModel } from 'ai';
 
-const local = createOpenAICompatible({
+export const local = createOpenAICompatible({
     name: 'local',
     baseURL: process.env.LOCAL_BASE_URL ?? 'http://127.0.0.1:10100/inference/v1',
     supportsStructuredOutputs: true, // needed for Output.object in invoices.ts

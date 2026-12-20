@@ -1,5 +1,6 @@
 allowBuilds:
   esbuild: true
+  protobufjs: set this to true or false
 permissions:
   ai:
     skills: true

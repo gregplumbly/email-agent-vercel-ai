@@ -6,6 +6,7 @@
   "scripts": {
     "start": "tsx --env-file=.env src/index.ts",
     "invoices": "tsx --env-file=.env src/invoices.ts",
+    "eval": "tsx --env-file=.env src/eval.ts",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [],
@@ -22,7 +23,10 @@
   "type": "module",
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.109",
-    "ai": "^7.1.5",
+    "@ai-sdk/otel": "^1.0.206",
+    "@langfuse/otel": "^6.2.0",
+    "@opentelemetry/sdk-node": "^0.303.0",
+    "ai": "^7.1.15",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -7,6 +7,7 @@ import {
     type ToolApprovalResponse,
 } from 'ai';
 import { model } from './model.js';
+import { initTelemetry, shutdownTelemetry } from './telemetry.js';
 import {
     archiveEmail,
     escalate,
@@ -45,6 +46,7 @@ const triageAgent = new ToolLoopAgent({
         archiveEmail: 'user-approval',
     },
     stopWhen: isStepCount(10),
+    telemetry: { functionId: 'inbox-triage' },
     onStepEnd({ stepNumber, finishReason, toolCalls, usage }) {
         const calls = toolCalls.map((tc) => tc.toolName);
         console.log(
@@ -53,6 +55,8 @@ const triageAgent = new ToolLoopAgent({
         );
     },
 });
+
+await initTelemetry();
 
 const rl = createInterface({ input, output });
 
@@ -113,4 +117,5 @@ try {
     console.log('\nStopped by:', result.stoppedBy);
 } finally {
     rl.close();
+    await shutdownTelemetry();
 }
