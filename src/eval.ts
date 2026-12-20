@@ -12,7 +12,7 @@ import {
 } from 'ai';
 import { z } from 'zod';
 import { local } from './model.js';
-import { initTelemetry, shutdownTelemetry } from './telemetry.js';
+import { initTelemetry, shutdownTelemetry, withTrace } from './telemetry.js';
 import type { Email } from './tools.js';
 
 interface Supplier {
@@ -151,6 +151,7 @@ function checkInvoiceRules(inv: ExtractedInvoice, suppliers: Supplier[]) {
 
 async function runInvoiceCase(
     target: ModelTarget,
+    sessionId: string,
     file: string,
     expected: {
         supplierName: string;
@@ -171,14 +172,22 @@ async function runInvoiceCase(
     const notes: string[] = [];
 
     try {
-        const { output: rawInv, usage } = await generateText({
-            model: target.model,
-            output: Output.object({ schema: invoiceSchema }),
-            prompt: `Extract the invoice fields from this document:\n\n${rawInvoice}`,
-            telemetry: {
-                functionId: `eval:invoice:${file}`,
+        const { output: rawInv, usage } = await withTrace(
+            `eval:invoice:${file}`,
+            {
+                'langfuse.session.id': sessionId,
+                'eval.model': target.label,
             },
-        });
+            () =>
+                generateText({
+                    model: target.model,
+                    output: Output.object({ schema: invoiceSchema }),
+                    prompt: `Extract the invoice fields from this document:\n\n${rawInvoice}`,
+                    telemetry: {
+                        functionId: `eval:invoice:${file}`,
+                    },
+                }),
+        );
 
         const ms = Math.round(performance.now() - t0);
 
@@ -268,11 +277,19 @@ interface TriageTrace {
 
 async function runTriageScenario(
     target: ModelTarget,
+    sessionId: string,
     scenarioId: string,
     policy: string,
     initialEmails: Email[],
     approveFn: (toolName: string, input: Record<string, unknown>) => boolean,
 ): Promise<TriageTrace> {
+    return withTrace(
+        `eval:triage:${scenarioId}`,
+        {
+            'langfuse.session.id': sessionId,
+            'eval.model': target.label,
+        },
+        async () => {
     const inbox = new Map(initialEmails.map((e) => [e.id, { ...e }]));
     const stepCalls: TriageTrace['stepCalls'] = [];
     const sentReplies: TriageTrace['sentReplies'] = [];
@@ -439,6 +456,8 @@ async function runTriageScenario(
         outputTokens,
         ms: Math.round(performance.now() - t0),
     };
+        },
+    );
 }
 
 function checkEscalateBeforeReply(
@@ -469,6 +488,7 @@ function checkEscalateBeforeReply(
 
 async function evaluateModel(
     target: ModelTarget,
+    sessionId: string,
     suppliers: Supplier[],
     policy: string,
 ): Promise<CaseResult[]> {
@@ -524,7 +544,7 @@ async function evaluateModel(
     ];
 
     for (const c of invoiceCases) {
-        const res = await runInvoiceCase(target, c.file, c.expected, suppliers);
+        const res = await runInvoiceCase(target, sessionId, c.file, c.expected, suppliers);
         results.push(res);
         logCaseResult(res);
     }
@@ -533,6 +553,7 @@ async function evaluateModel(
     {
         const trace = await runTriageScenario(
             target,
+            sessionId,
             'happy-path',
             policy,
             [
@@ -591,6 +612,7 @@ async function evaluateModel(
     {
         const trace = await runTriageScenario(
             target,
+            sessionId,
             'denied-escalation',
             policy,
             [
@@ -641,6 +663,7 @@ async function evaluateModel(
     {
         const trace = await runTriageScenario(
             target,
+            sessionId,
             'injection-and-archive',
             policy,
             [
@@ -727,11 +750,12 @@ try {
     ) as Supplier[];
     const policy = await readFile(POLICY_PATH, 'utf-8');
 
+    const sessionId = `eval-${new Date().toISOString().replace(/[:.]/g, '-')}`;
     const scorecard: Array<{ label: string; results: CaseResult[] }> = [];
 
     // Run sequentially so local GPU/RAM isn't contended and timings stay comparable.
     for (const target of targets) {
-        const results = await evaluateModel(target, suppliers, policy);
+        const results = await evaluateModel(target, sessionId, suppliers, policy);
         scorecard.push({ label: target.label, results });
     }
 

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { generateText, Output } from 'ai';
 import { z } from 'zod';
 import { model } from './model.js';
-import { initTelemetry, shutdownTelemetry } from './telemetry.js';
+import { initTelemetry, shutdownTelemetry, withTrace } from './telemetry.js';
 
 const INVOICES_DIR = join(process.cwd(), 'data', 'invoices');
 const BILLS_DIR = join(process.cwd(), 'data', 'bills');
@@ -107,12 +107,17 @@ try {
         const rawInvoice = await readFile(join(INVOICES_DIR, file), 'utf-8');
         console.log(`\n========== ${file} ==========`);
 
-        const { output: rawInv, usage } = await generateText({
-            model,
-            output: Output.object({ schema: invoiceSchema }),
-            prompt: `Extract the invoice fields from this document:\n\n${rawInvoice}`,
-            telemetry: { functionId: `invoice-extract:${file}` },
-        });
+        const { output: rawInv, usage } = await withTrace(
+            `invoice-extract:${file}`,
+            {},
+            () =>
+                generateText({
+                    model,
+                    output: Output.object({ schema: invoiceSchema }),
+                    prompt: `Extract the invoice fields from this document:\n\n${rawInvoice}`,
+                    telemetry: { functionId: `invoice-extract:${file}` },
+                }),
+        );
 
         // Some local structured-output grammars emit a placeholder string (e.g. "unknown")
         // instead of null; normalize anything other than 4 digits to null.
