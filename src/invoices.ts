@@ -30,6 +30,7 @@ const invoiceSchema = z.object({
     total: z.number(),
     bankAccountLast4: z
         .string()
+        .regex(/^\d{4}$/)
         .nullable()
         .describe('Last 4 digits of bank account number if shown, else null'),
     summary: z.string().describe('Short one-line description of what was billed'),
